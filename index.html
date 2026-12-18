@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2f5d50">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="親師通知室">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <title>教師親師通知設計室｜去識別化・拍照建檔產生器</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+TC:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f6f7f4;
+      color: #1f2937;
+    }
+    .tab-active {
+      background-color: #2f5d50;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: #ffffff;
+      color: #4b5563;
+    }
+    .tab-inactive:hover {
+      background-color: #eef2ef;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only-container {
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen overflow-x-hidden pb-[env(safe-area-inset-bottom)]">
+  <!-- Toast Notification -->
+  <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2 rounded-xl bg-[#2f5d50] px-4 py-3 text-sm font-medium text-white shadow-lg transition-all">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">已複製到剪貼簿</span>
+  </div>
+
+  <!-- Gemini API Key Modal (Optional for auto OCR) + Built-in Tutorial -->
+  <div id="api-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-xs overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-[#e2e7e2] my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-[#1f2937]">🔑 取得與設定個人 Gemini API Key（免費・選填）</h3>
+        <button id="btn-close-api-modal" type="button" class="rounded-lg px-2 py-1 text-sm text-[#6b7280] hover:bg-[#f3f5f3]">✕</button>
+      </div>
+      <p class="text-xs leading-relaxed text-[#4b5563] mb-3">
+        本工具為純前端網頁，<strong>不含任何共用金鑰</strong>。每位老師填入自己的 Gemini API Key 後，僅儲存在自己瀏覽器本機中，不會扣到分享者的額度。
+      </p>
+
+      <!-- Step-by-step Tutorial Box -->
+      <div class="mb-4 rounded-xl border border-[#d1d9d1] bg-[#f8faf8] p-3.5 text-xs text-[#374151] space-y-2">
+        <div class="font-bold text-[#2f5d50] flex items-center justify-between">
+          <span>📖 3 分鐘取得免費 Gemini API Key 教學</span>
+          <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-[#2f5d50] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#24493f] transition">
+            前往 Google AI Studio ↗
+          </a>
+        </div>
+        <ol class="list-decimal pl-4 space-y-1.5 leading-relaxed">
+          <li>點擊上方綠色按鈕前往 <strong>Google AI Studio</strong>，並登入<strong>個人 Google 帳號</strong>（建議使用 <code class="bg-white px-1 rounded border">@gmail.com</code>，部分學校教育版帳號可能受網域管理員限制）。</li>
+          <li>點選畫面上的 <strong>「Create API key」</strong>（建立 API 金鑰），依提示選擇或建立專案（首次使用系統會自動建立預設專案）。</li>
+          <li>複製產生的 <code class="bg-white px-1 rounded border">AIzaSy...</code> 開頭金鑰字串，貼到下方輸入框並按「儲存設定」即可啟用照片自動辨識！</li>
+        </ol>
+        <div class="rounded-lg bg-[#fef3c7]/70 px-2.5 py-1.5 text-[11px] text-[#92400e]">
+          💡 <strong>安全小提醒：</strong>免費方案（Free Tier）即足夠日常使用；請勿將金鑰截圖公開分享，若不慎外洩可隨時回到 Google AI Studio 刪除重建。
+        </div>
+      </div>
+
+      <label for="input-api-key" class="mb-1 block text-xs font-semibold text-[#374151]">貼上您的個人 API Key：</label>
+      <input id="input-api-key" type="password" placeholder="貼上 AIzaSy... 開頭的個人 Gemini API Key" class="w-full rounded-xl border border-[#d1d9d1] px-3 py-2 text-sm mb-4 focus:border-[#2f5d50] focus:outline-none">
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-clear-api-key" type="button" class="rounded-xl border border-[#e5e7eb] px-3 py-2 text-xs font-medium text-[#6b7280] hover:bg-[#fee2e2] hover:text-[#b91c1c]">
+          清除金鑰
+        </button>
+        <div class="flex gap-2">
+          <button id="btn-cancel-api-modal" type="button" class="rounded-xl border border-[#d1d9d1] px-4 py-2 text-xs font-medium text-[#374151] hover:bg-[#f3f5f3]">
+            取消
+          </button>
+          <button id="btn-save-api-key" type="button" class="rounded-xl bg-[#2f5d50] px-4 py-2 text-xs font-semibold text-white hover:bg-[#24493f]">
+            儲存設定
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Google Sites / HTML Export Modal -->
+  <div id="export-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 backdrop-blur-xs overflow-y-auto">
+    <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl border border-[#e2e7e2] my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-[#1f2937]">🌐 匯出至 Google 協作平台 / 下載網頁</h3>
+        <button id="btn-close-export-modal" type="button" class="rounded-lg px-2 py-1 text-sm text-[#6b7280] hover:bg-[#f3f5f3]">✕</button>
+      </div>
+      <p class="text-xs leading-relaxed text-[#4b5563] mb-3">
+        系統會匯出<strong>乾淨、無任何班級個資與金鑰</strong>的完整單一網頁程式碼，可直接貼進 Google 協作平台使用：
+      </p>
+
+      <div class="mb-4 rounded-xl border border-[#d1d9d1] bg-[#f8faf8] p-3.5 text-xs text-[#374151] space-y-2">
+        <div class="font-bold text-[#2f5d50]">📌 Google 協作平台（Google Sites）貼上步驟：</div>
+        <ol class="list-decimal pl-4 space-y-1.5 leading-relaxed">
+          <li>點擊下方 <strong>「📋 一鍵複製協作平台內嵌碼」</strong> 按鈕。</li>
+          <li>開啟您的 Google 協作平台編輯頁面，在右側面板點選 <strong>「插入」→「內嵌」</strong>。</li>
+          <li>切換到 <strong>「內嵌程式碼」</strong> 分頁，直接貼上程式碼並按「下一步」→「插入」。</li>
+          <li>將方框拖曳拉寬至整頁寬度並調高高度，最後點擊右上角 <strong>「發佈」</strong> 即可分享給其他老師！</li>
+        </ol>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <button id="btn-download-html" type="button" class="rounded-xl border border-[#2f5d50] bg-white px-4 py-2 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+          📥 下載 index.html
+        </button>
+        <button id="btn-copy-gsites-code" type="button" class="rounded-xl bg-[#2f5d50] px-4 py-2 text-xs font-semibold text-white hover:bg-[#24493f] transition">
+          📋 一鍵複製協作平台內嵌碼
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="no-print border-b border-[#e2e7e2] bg-white/90 backdrop-blur sticky top-0 z-30">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2f5d50] text-lg text-white shadow-sm">
+          🛡️
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold text-[#1f2937] sm:text-lg">教師親師通知設計室</h1>
+            <span class="rounded-full bg-[#ecfdf5] border border-[#a7f3d0] px-2.5 py-0.5 text-[11px] font-semibold text-[#065f46]">
+              🔒 去識別化分享版
+            </span>
+          </div>
+          <p class="text-xs text-[#6b7280]">支援拍照上傳通知單・可儲存切換多份通知・全班公告自動隱匿座號</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <select id="notice-select" class="w-full sm:w-auto sm:max-w-[230px] rounded-lg border border-[#d1d9d1] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] focus:border-[#2f5d50] focus:outline-none"></select>
+        <button id="btn-new-notice" type="button" class="rounded-lg bg-[#2f5d50] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#24493f] transition">
+          ➕ 新增通知
+        </button>
+        <button id="btn-save-notice" type="button" class="rounded-lg border border-[#2f5d50] bg-white px-3 py-1.5 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+          💾 儲存目前通知
+        </button>
+        <button id="btn-pwa-install" type="button" class="hidden rounded-lg border border-[#2f5d50] bg-[#eef4f0] px-3 py-1.5 text-xs font-semibold text-[#2f5d50] hover:bg-[#dce8e0] transition">
+          📲 安裝成 App
+        </button>
+        <button id="btn-open-export-modal" type="button" class="rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1e40af] transition">
+          🌐 匯出 Google 協作平台
+        </button>
+        <button id="btn-delete-notice" type="button" class="hidden rounded-lg border border-[#fecaca] bg-white px-2.5 py-1.5 text-xs font-medium text-[#b91c1c] hover:bg-[#fee2e2] transition">
+          🗑️ 刪除
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+    <!-- Left Column: Photo Upload + Editor Controls -->
+    <section class="no-print space-y-5 lg:col-span-5">
+      <!-- Photo Upload & AI Recognition Card -->
+      <div class="rounded-2xl border border-[#d1d9d1] bg-white p-5 shadow-sm">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#2f5d50] flex items-center gap-2">
+            <span>📸</span> 拍照／上傳學校通知單
+          </h2>
+          <button id="btn-open-api-modal" type="button" class="rounded-lg border border-[#d1d9d1] bg-[#f8faf8] px-2.5 py-1 text-[11px] font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+            🔑 取得 / 設定 API 金鑰
+          </button>
+        </div>
+
+        <!-- Upload Dropzone -->
+        <div id="upload-dropzone" class="relative flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-[#cbd5cb] bg-[#f9faf8] p-4 text-center transition hover:border-[#2f5d50] hover:bg-[#f2f6f3]">
+          <input id="file-camera-input" type="file" accept="image/*" capture="environment" class="hidden">
+          <input id="file-gallery-input" type="file" accept="image/*" class="hidden">
+          <div class="text-2xl mb-1">📄</div>
+          <p class="text-xs font-semibold text-[#374151]">直接拍照、從手機相簿選擇，或將圖片拖曳至此</p>
+          <p class="mt-1 text-[11px] text-[#6b7280]">可現場拍攝紙本，或直接挑選手機照片區已存好的通知單</p>
+          <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <button id="btn-trigger-gallery" type="button" class="rounded-lg bg-[#2f5d50] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#24493f] transition">
+              🖼️ 選擇照片（相簿）
+            </button>
+            <button id="btn-trigger-camera" type="button" class="rounded-lg border border-[#2f5d50] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+              📷 直接拍照
+            </button>
+            <button id="btn-clear-photo" type="button" class="hidden rounded-lg border border-[#d1d9d1] bg-white px-3 py-1.5 text-xs font-medium text-[#4b5563] hover:bg-[#f3f5f3] transition">
+              移除照片
+            </button>
+          </div>
+        </div>
+
+        <!-- Uploaded Photo Preview & Controls -->
+        <div id="photo-preview-wrapper" class="mt-3 hidden space-y-2.5">
+          <div class="flex items-center justify-between text-xs text-[#4b5563]">
+            <span class="font-semibold">原稿對照預覽：</span>
+            <div class="flex items-center gap-1.5">
+              <button id="btn-rotate-photo" type="button" class="rounded-md border border-[#d1d9d1] px-2 py-1 text-[11px] hover:bg-[#f3f5f3]">↻ 旋轉</button>
+              <button id="btn-zoom-photo" type="button" class="rounded-md border border-[#d1d9d1] px-2 py-1 text-[11px] hover:bg-[#f3f5f3]">🔍 放大檢視</button>
+            </div>
+          </div>
+          <div class="overflow-hidden rounded-xl border border-[#e2e7e2] bg-[#111827]/5 flex items-center justify-center max-h-64">
+            <img id="uploaded-photo-img" alt="已上傳的通知單照片" class="max-h-64 w-auto object-contain transition-transform duration-200">
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btn-ai-parse" type="button" class="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-[#065f46] px-3 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#047857] transition">
+              <span>✨</span> AI 自動讀取照片並擬稿
+            </button>
+          </div>
+          <div id="ai-status-msg" class="hidden rounded-xl px-3 py-2 text-xs leading-relaxed"></div>
+        </div>
+      </div>
+
+      <!-- Privacy Guard Banner -->
+      <div class="rounded-2xl border border-[#a7f3d0] bg-[#ecfdf5] p-4 shadow-sm">
+        <div class="flex items-start gap-3">
+          <span class="text-lg leading-none">🔒</span>
+          <div class="text-xs leading-relaxed text-[#065f46]">
+            <div class="font-bold mb-1">全班公告「去識別化」安全機制已啟用</div>
+            <p>全班統一通知與紙本公告<strong>自動隱匿所有座號與姓名</strong>，僅列出「本次需處理項目」；下方座號僅供「👤 個別家長私訊」一對一提醒使用。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Basic Info Card -->
+      <div class="rounded-2xl border border-[#e2e7e2] bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-[#2f5d50] flex items-center gap-2">
+            <span>✏️</span> 通知單基本資訊
+          </h2>
+          <select id="notice-mode-select" class="rounded-lg border border-[#d1d9d1] bg-[#fafbf9] px-2.5 py-1 text-xs font-medium text-[#374151] focus:border-[#2f5d50] focus:outline-none">
+            <option value="health">模式：去識別化通知（隱藏座號＋一對一私訊）</option>
+            <option value="general">模式：一般全班活動／行政提醒</option>
+          </select>
+        </div>
+
+        <div class="space-y-3">
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="input-school" class="mb-1 block text-xs font-medium text-[#4b5563]">學校／班級</label>
+              <input id="input-school" type="text" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm focus:border-[#2f5d50] focus:outline-none">
+            </div>
+            <div>
+              <label for="input-teacher" class="mb-1 block text-xs font-medium text-[#4b5563]">老師署名</label>
+              <input id="input-teacher" type="text" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm focus:border-[#2f5d50] focus:outline-none">
+            </div>
+          </div>
+
+          <div>
+            <label for="input-title" class="mb-1 block text-xs font-medium text-[#4b5563]">通知主旨</label>
+            <input id="input-title" type="text" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm focus:border-[#2f5d50] focus:outline-none">
+          </div>
+
+          <div>
+            <label for="input-deadline" class="mb-1 block text-xs font-medium text-[#4b5563]">重要期限／繳交時間</label>
+            <input id="input-deadline" type="text" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm font-semibold text-[#b45309] focus:border-[#2f5d50] focus:outline-none">
+          </div>
+
+          <div>
+            <label for="input-greeting" class="mb-1 block text-xs font-medium text-[#4b5563]">開場問候與說明</label>
+            <textarea id="input-greeting" rows="3" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm leading-relaxed focus:border-[#2f5d50] focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items / Seat Numbers Card -->
+      <div class="rounded-2xl border border-[#e2e7e2] bg-white p-5 shadow-sm">
+        <div class="mb-3 flex items-center justify-between">
+          <h2 id="items-panel-title" class="text-sm font-bold text-[#2f5d50] flex items-center gap-2">
+            <span>🩺</span> 項目與私訊座號清單
+          </h2>
+          <label class="flex cursor-pointer items-center gap-1.5 text-xs text-[#4b5563]">
+            <input id="toggle-empty-items" type="checkbox" class="rounded border-[#d1d9d1] text-[#2f5d50] focus:ring-[#2f5d50]">
+            <span>隱藏空白項目</span>
+          </label>
+        </div>
+        <p id="items-panel-hint" class="mb-3 text-xs text-[#6b7280]">右側座號<strong>不會出現在全班公告中</strong>，僅用於自動彙整「個別家長私訊」清單：</p>
+
+        <div id="health-items-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+
+        <div class="mt-3 flex gap-2 border-t border-[#eef2ef] pt-3">
+          <input id="new-item-name" type="text" placeholder="項目名稱（如：視力）" class="w-1/3 rounded-lg border border-[#d1d9d1] px-2.5 py-1.5 text-xs focus:border-[#2f5d50] focus:outline-none">
+          <input id="new-item-nums" type="text" placeholder="座號或內容（如：2、9）" class="flex-1 rounded-lg border border-[#d1d9d1] px-2.5 py-1.5 text-xs focus:border-[#2f5d50] focus:outline-none">
+          <button id="btn-add-item" type="button" class="rounded-lg bg-[#2f5d50] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#24493f] transition">
+            新增
+          </button>
+        </div>
+      </div>
+
+      <!-- Closing Note Card -->
+      <div class="rounded-2xl border border-[#e2e7e2] bg-white p-5 shadow-sm">
+        <h2 class="mb-3 text-sm font-bold text-[#2f5d50] flex items-center gap-2">
+          <span>💬</span> 給家長的貼心叮嚀（結語）
+        </h2>
+        <textarea id="input-closing" rows="3" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-sm leading-relaxed focus:border-[#2f5d50] focus:outline-none"></textarea>
+
+        <div class="mt-3 flex flex-wrap items-center gap-4 text-xs text-[#4b5563]">
+          <label class="flex cursor-pointer items-center gap-1.5">
+            <input id="toggle-emoji" type="checkbox" checked="" class="rounded border-[#d1d9d1] text-[#2f5d50] focus:ring-[#2f5d50]">
+            <span>加入親切圖示 (LINE 版)</span>
+          </label>
+
+          <label class="flex cursor-pointer items-center gap-1.5">
+            <input id="toggle-private-note" type="checkbox" checked="" class="rounded border-[#d1d9d1] text-[#2f5d50] focus:ring-[#2f5d50]">
+            <span>註明「已隱匿座號／將個別通知」</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Multi-Format Preview & Export -->
+    <section class="space-y-4 lg:col-span-7">
+      <!-- Mode Tabs -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e2e7e2] bg-white p-2 shadow-sm">
+        <div class="flex flex-wrap gap-1.5" role="tablist">
+          <button id="tab-line" type="button" class="tab-active rounded-xl px-3.5 py-2 text-xs font-semibold transition">
+            📱 LINE 全班公告（去識別化）
+          </button>
+          <button id="tab-individual" type="button" class="tab-inactive rounded-xl px-3.5 py-2 text-xs font-semibold transition">
+            👤 個別家長私訊（一對一）
+          </button>
+          <button id="tab-print" type="button" class="tab-inactive rounded-xl px-3.5 py-2 text-xs font-semibold transition">
+            🖨️ 聯絡簿／紙本列印版
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-copy" type="button" class="flex items-center gap-1.5 rounded-xl bg-[#2f5d50] px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-[#24493f] transition">
+            <span>📋</span> 一鍵複製內文
+          </button>
+          <button id="btn-print" type="button" class="hidden items-center gap-1.5 rounded-xl border border-[#2f5d50] bg-white px-3.5 py-2 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+            <span>🖨️</span> 列印通知單
+          </button>
+        </div>
+      </div>
+
+      <!-- View 1: LINE Group Message Preview -->
+      <div id="view-line" class="rounded-2xl border border-[#e2e7e2] bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#eef2ef] pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#1f2937]">LINE 班群／數位聯絡簿全班公告預覽</h3>
+            <p class="text-xs text-[#6b7280]">去識別化設計：不出現任何學生座號，保護學生隱私與老師安全。</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span id="privacy-badge-line" class="rounded-lg bg-[#ecfdf5] px-2.5 py-1 text-xs font-semibold text-[#065f46]">✓ 無座號／無個資外洩風險</span>
+            <span id="line-char-count" class="rounded-lg bg-[#f3f5f3] px-2.5 py-1 text-xs font-medium text-[#4b5563]">0 字</span>
+          </div>
+        </div>
+
+        <!-- Simulated LINE Bubble -->
+        <div class="rounded-2xl bg-[#8cabd9]/20 p-4 sm:p-5">
+          <div class="max-w-xl rounded-2xl rounded-tl-sm bg-white p-4 shadow-sm border border-[#e5e7eb]">
+            <pre id="line-preview-text" class="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#1f2937]"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 2: Individual Parent Message Generator -->
+      <div id="view-individual" class="hidden rounded-2xl border border-[#e2e7e2] bg-white p-5 shadow-sm sm:p-6">
+        <div class="mb-4 flex flex-wrap items-start justify-between gap-2 border-b border-[#eef2ef] pb-3">
+          <div>
+            <h3 class="text-sm font-bold text-[#1f2937]">個別家長一對一私訊產生器</h3>
+            <p class="text-xs text-[#6b7280]">點選座號產生專屬私訊，複製後會自動打勾標記「已處理」方便追蹤。</p>
+          </div>
+          <label class="flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#f3f5f3] px-2.5 py-1.5 text-xs font-medium text-[#374151]">
+            <input id="toggle-anonymous-greeting" type="checkbox" checked="" class="rounded border-[#d1d9d1] text-[#2f5d50] focus:ring-[#2f5d50]">
+            <span>私訊內文也隱藏座號（改稱「貴子弟的家長」）</span>
+          </label>
+        </div>
+
+        <div class="mb-4">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-[#4b5563]">請選擇需一對一通知的學生座號：</span>
+            <span id="progress-counter" class="text-xs font-medium text-[#2f5d50]">已複製 0 / 0 位</span>
+          </div>
+          <div id="student-pills" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div id="individual-summary-badge" class="mb-3 hidden rounded-xl bg-[#fef3c7] px-3.5 py-2 text-xs font-medium text-[#92400e]"></div>
+
+        <div class="rounded-2xl bg-[#8cabd9]/20 p-4 sm:p-5">
+          <div class="max-w-xl rounded-2xl rounded-tl-sm bg-white p-4 shadow-sm border border-[#e5e7eb]">
+            <pre id="individual-preview-text" class="whitespace-pre-wrap font-sans text-sm leading-relaxed text-[#1f2937]"></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: Printable Paper Notice -->
+      <div id="view-print" class="hidden print-only-container rounded-2xl border border-[#e2e7e2] bg-white p-6 shadow-sm sm:p-8">
+        <div id="print-notice-body" class="mx-auto max-w-2xl border-2 border-[#2f5d50]/30 rounded-xl p-6 sm:p-8 bg-white"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Photo Lightbox Modal -->
+  <div id="lightbox-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4">
+    <button id="btn-close-lightbox" type="button" class="absolute top-4 right-4 rounded-full bg-white/20 px-3 py-1.5 text-sm font-bold text-white hover:bg-white/30">✕ 關閉</button>
+    <img id="lightbox-img" alt="放大檢視通知單" class="max-h-[90vh] max-w-[95vw] rounded-lg object-contain shadow-2xl">
+  </div>
+
+  <script>
+    const STORAGE_KEY_NOTICES = 'teacher_notice_studio_notices_v2';
+    const STORAGE_KEY_API = 'teacher_notice_studio_api_key_v1';
+
+    const DEFAULT_NOTICES = [
+      {
+        id: 'preset-privacy-universal',
+        isPreset: true,
+        mode: 'health',
+        school: 'OO國小 O年O班',
+        teacher: 'O年O班 導師 敬上',
+        title: '重要回條／個別追蹤通知（去識別化範本）',
+        deadline: 'OO 年 OO 月 OO 日（星期O）前',
+        greeting: '各位家長您好：\n今日孩子帶回學校發下的通知單與相關資料，請家長撥冗查閱聯絡簿資料袋內的文件：',
+        closing: '若您有收到紙本個人回條或老師的個別私訊提醒，再請家長協助於期限內完成並讓孩子帶回交給老師。感謝家長們的用心與配合！',
+        showEmoji: true,
+        showTwoDocs: false,
+        showPrivateNote: true,
+        hideEmptyItems: true,
+        hideSeatInPrivateMsg: true,
+        items: [
+          { id: 'item-1', name: '項目一（例：需繳交回條）', numbers: '' },
+          { id: 'item-2', name: '項目二（例：需複檢／補件）', numbers: '' }
+        ]
+      },
+      {
+        id: 'preset-activity-generic',
+        isPreset: true,
+        mode: 'general',
+        school: 'OO國小 O年O班',
+        teacher: 'O年O班 導師 敬上',
+        title: '戶外教育／班級活動行前提醒通知',
+        deadline: '請於活動前一晚準備妥當',
+        greeting: '各位家長您好：\n我們即將進行班級活動囉！為了讓孩子們當天玩得開心又安全，請家長協助提醒孩子準備以下物品：',
+        closing: '活動當天請讓孩子準時到校並記得吃飽早餐，若有特殊狀況歡迎隨時與老師聯繫。',
+        showEmoji: true,
+        showTwoDocs: false,
+        showPrivateNote: false,
+        hideEmptyItems: true,
+        hideSeatInPrivateMsg: true,
+        items: [
+          { id: 'act-1', name: '穿著服裝', numbers: '班服或運動服、好走的運動鞋' },
+          { id: 'act-2', name: '隨身物品', numbers: '雙肩背包、水壺、衛生紙、輕便雨衣' },
+          { id: 'act-3', name: '其他提醒', numbers: '暈車藥（有需要請提前告知老師）' }
+        ]
+      },
+      {
+        id: 'preset-general-generic',
+        isPreset: true,
+        mode: 'general',
+        school: 'OO國小 O年O班',
+        teacher: 'O年O班 導師 敬上',
+        title: '學校重要通知與回條繳交提醒',
+        deadline: '請於本週五前交回',
+        greeting: '各位家長您好：\n今日有發下學校重要通知單，再煩請家長撥冗查閱聯絡簿資料袋內的紙本文件：',
+        closing: '再請家長簽名確認後，讓孩子帶回學校交給老師彙整，謝謝您的協助與配合！',
+        showEmoji: true,
+        showTwoDocs: false,
+        showPrivateNote: false,
+        hideEmptyItems: true,
+        hideSeatInPrivateMsg: true,
+        items: [
+          { id: 'gen-1', name: '需繳交回條', numbers: '全班皆須簽名繳回' },
+          { id: 'gen-2', name: '注意事項', numbers: '請確認聯絡電話與緊急聯絡人無誤' }
+        ]
+      }
+    ];
+
+    let savedNotices = [];
+    let currentNoticeId = 'preset-privacy-universal';
+    let state = null;
+    let activeTab = 'line';
+    let selectedStudent = null;
+    let copiedStudents = new Set();
+    let uploadedPhotoBase64 = null;
+    let uploadedPhotoMime = 'image/jpeg';
+    let photoRotation = 0;
+    let CLEAN_SOURCE_HTML = '';
+
+    const el = (id) => document.getElementById(id);
+
+    function loadSavedNotices() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_NOTICES);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            savedNotices = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      savedNotices = JSON.parse(JSON.stringify(DEFAULT_NOTICES));
+    }
+
+    function persistNotices() {
+      try {
+        localStorage.setItem(STORAGE_KEY_NOTICES, JSON.stringify(savedNotices));
+      } catch (e) {}
+    }
+
+    function getApiKey() {
+      try {
+        return localStorage.getItem(STORAGE_KEY_API) || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function saveApiKey(key) {
+      try {
+        if (key) localStorage.setItem(STORAGE_KEY_API, key);
+        else localStorage.removeItem(STORAGE_KEY_API);
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const toast = el('toast');
+      el('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2400);
+    }
+
+    function parseNumbers(str) {
+      if (!str) return [];
+      return str
+        .split(/[、,，\s]+/)
+        .map((s) => s.trim())
+        .filter((s) => s.length > 0);
+    }
+
+    function getStudentMap() {
+      if (state.mode !== 'health') return [];
+      const map = new Map();
+      state.items.forEach((item) => {
+        const nums = parseNumbers(item.numbers);
+        nums.forEach((num) => {
+          if (!map.has(num)) map.set(num, []);
+          map.get(num).push(item.name);
+        });
+      });
+      return Array.from(map.entries()).sort((a, b) => {
+        const na = parseInt(a[0], 10);
+        const nb = parseInt(b[0], 10);
+        if (!isNaN(na) && !isNaN(nb)) return na - nb;
+        return a[0].localeCompare(b[0], 'zh-Hant');
+      });
+    }
+
+    function buildLineText() {
+      const e = state.showEmoji;
+      const lines = [];
+      lines.push(`${e ? '📢 ' : ''}【${state.school}｜${state.title}】`);
+      lines.push('');
+      lines.push(state.greeting);
+
+      if (state.showTwoDocs) {
+        lines.push('');
+        lines.push(`${e ? '📄 ' : ''}一、學生健康檢查結果通知單`);
+        lines.push('　每位孩子皆會收到一份正式的健檢報告，請家長留存並了解孩子身體狀況。');
+        lines.push(`${e ? '📌 ' : ''}二、衛教通知單（非每位皆有）`);
+        lines.push('　僅提供給需衛教提醒的孩子，通知單右上角貼紙會標示學生姓名，請特別留意。');
+      }
+
+      const activeItems = state.items.filter((i) =>
+        state.hideEmptyItems ? i.numbers.trim() !== '' : true
+      );
+
+      if (activeItems.length > 0) {
+        lines.push('');
+        if (state.mode === 'health') {
+          lines.push(`${e ? '📌 ' : ''}【本次需個別追蹤或配合的項目】`);
+          lines.push('本次班上有部分學生需配合辦理以下項目：');
+          const itemNames = activeItems.map((i) => i.name);
+          lines.push(`• ${itemNames.join('、')}`);
+          if (state.showPrivateNote) {
+            lines.push('（為保護孩子個人隱私，全班公告不列出座號；相關學生皆已附上紙本通知／回條，老師也會再一對一私訊提醒家長喔！）');
+          }
+        } else {
+          lines.push(`${e ? '📝 ' : ''}【重點事項說明】`);
+          activeItems.forEach((item) => {
+            lines.push(`• ${item.name}：${item.numbers.trim() || '無'}`);
+          });
+        }
+      }
+
+      if (state.deadline.trim()) {
+        lines.push('');
+        lines.push(`${e ? '⏰ ' : ''}重要期限：${state.deadline}`);
+      }
+      lines.push('');
+      lines.push(state.closing);
+      lines.push('');
+      lines.push(state.teacher);
+
+      return lines.join('\n');
+    }
+
+    function buildIndividualText(studentNum, itemNames) {
+      const e = state.showEmoji;
+      const teacherName = state.teacher.replace(' 敬上', '');
+      const salutation = state.hideSeatInPrivateMsg
+        ? '貴子弟的家長您好'
+        : `${studentNum} 號家長您好`;
+
+      const lines = [];
+      lines.push(`${e ? '🌿 ' : ''}${salutation}，我是 ${state.school} ${teacherName}：`);
+      lines.push('');
+      lines.push(`關於本次「${state.title}」，經學校統計，孩子需要家長特別留意／追蹤的項目為：`);
+      lines.push(`${e ? '👉 ' : ''}【${itemNames.join('、')}】`);
+      lines.push('');
+      lines.push(`再麻煩家長撥冗協助處理，並請於【${state.deadline}】將相關回條交回給老師。`);
+      lines.push('');
+      lines.push(`感謝家長對孩子的關心與配合，若有疑問歡迎隨時私訊聯繫！${e ? ' 🙏' : ''}`);
+      return lines.join('\n');
+    }
+
+    function renderNoticeSelector() {
+      const select = el('notice-select');
+      select.innerHTML = '';
+      savedNotices.forEach((n) => {
+        const opt = document.createElement('option');
+        opt.value = n.id;
+        opt.textContent = (n.isPreset ? '📌 ' : '📝 ') + n.title;
+        if (n.id === currentNoticeId) opt.selected = true;
+        select.appendChild(opt);
+      });
+
+      const currentObj = savedNotices.find((n) => n.id === currentNoticeId);
+      if (currentObj && !currentObj.isPreset) {
+        el('btn-delete-notice').classList.remove('hidden');
+      } else {
+        el('btn-delete-notice').classList.add('hidden');
+      }
+    }
+
+    function renderInputs() {
+      el('notice-mode-select').value = state.mode;
+      el('input-school').value = state.school;
+      el('input-teacher').value = state.teacher;
+      el('input-title').value = state.title;
+      el('input-deadline').value = state.deadline;
+      el('input-greeting').value = state.greeting;
+      el('input-closing').value = state.closing;
+      el('toggle-emoji').checked = state.showEmoji;
+      el('toggle-private-note').checked = state.showPrivateNote;
+      el('toggle-empty-items').checked = state.hideEmptyItems;
+      el('toggle-anonymous-greeting').checked = state.hideSeatInPrivateMsg;
+
+      if (state.mode === 'health') {
+        el('items-panel-title').innerHTML = '<span>🩺</span> 項目與私訊座號清單';
+        el('items-panel-hint').innerHTML = '請在右側輸入各項目需通知的座號（<strong>不會出現在全班公告中</strong>，僅用於自動彙整「個別家長私訊」清單）：';
+        el('privacy-badge-line').classList.remove('hidden');
+      } else {
+        el('items-panel-title').innerHTML = '<span>📝</span> 通知重點項目明細';
+        el('items-panel-hint').innerHTML = '請輸入通知單上的重點標題與內容說明（將條列顯示於全班公告）：';
+        el('privacy-badge-line').classList.add('hidden');
+      }
+    }
+
+    function renderHealthItemsList() {
+      const container = el('health-items-list');
+      container.innerHTML = '';
+
+      state.items.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 rounded-xl border border-[#eef2ef] bg-[#fafbf9] p-2';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.value = item.name;
+        nameInput.className = 'w-28 shrink-0 rounded-lg border border-[#d1d9d1] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#374151] focus:border-[#2f5d50] focus:outline-none';
+        nameInput.addEventListener('input', (ev) => {
+          state.items[idx].name = ev.target.value;
+          renderOutputs();
+        });
+
+        const numInput = document.createElement('input');
+        numInput.type = 'text';
+        numInput.value = item.numbers;
+        numInput.placeholder = state.mode === 'health' ? '輸入座號（例：4、13）' : '說明內容';
+        numInput.className = 'flex-1 min-w-0 rounded-lg border border-[#d1d9d1] bg-white px-2.5 py-1.5 text-xs text-[#1f2937] focus:border-[#2f5d50] focus:outline-none';
+        numInput.addEventListener('input', (ev) => {
+          state.items[idx].numbers = ev.target.value;
+          renderOutputs();
+        });
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.title = '刪除此項目';
+        delBtn.className = 'rounded-lg px-2 py-1 text-xs text-[#9ca3af] hover:bg-[#fee2e2] hover:text-[#b91c1c] transition';
+        delBtn.textContent = '✕';
+        delBtn.addEventListener('click', () => {
+          state.items.splice(idx, 1);
+          renderHealthItemsList();
+          renderOutputs();
+        });
+
+        row.appendChild(nameInput);
+        row.appendChild(numInput);
+        row.appendChild(delBtn);
+        container.appendChild(row);
+      });
+    }
+
+    function renderIndividualView() {
+      const entries = getStudentMap();
+      const pillsContainer = el('student-pills');
+      pillsContainer.innerHTML = '';
+
+      if (state.mode !== 'health') {
+        el('progress-counter').textContent = '不適用';
+        el('individual-summary-badge').classList.add('hidden');
+        el('individual-preview-text').textContent = '目前為「一般活動／行政提醒模式」。若此通知需要依座號發送個別私訊（如健檢複檢、缺交追蹤），請將左側通知模式切換為「健康檢查／需去識別化通知」。';
+        return;
+      }
+
+      if (entries.length === 0) {
+        el('progress-counter').textContent = '已複製 0 / 0 位';
+        el('individual-summary-badge').classList.add('hidden');
+        el('individual-preview-text').textContent = '目前尚未填入任何學生座號。請在左側「項目與私訊座號清單」中填入需個別通知的座號（例如：3、12），系統就會自動為您產生一對一私訊內容。';
+        return;
+      }
+
+      const validCopiedCount = entries.filter(([num]) => copiedStudents.has(num)).length;
+      el('progress-counter').textContent = `已複製 ${validCopiedCount} / ${entries.length} 位`;
+
+      if (!selectedStudent || !entries.some(([num]) => num === selectedStudent)) {
+        selectedStudent = entries[0][0];
+      }
+
+      entries.forEach(([num, itemNames]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = num === selectedStudent;
+        const isCopied = copiedStudents.has(num);
+
+        if (isSelected) {
+          btn.className = 'rounded-xl bg-[#2f5d50] px-3 py-1.5 text-xs font-bold text-white shadow-sm transition';
+        } else if (isCopied) {
+          btn.className = 'rounded-xl border border-[#a7f3d0] bg-[#ecfdf5] px-3 py-1.5 text-xs font-medium text-[#065f46] hover:bg-[#d1fae5] transition';
+        } else {
+          btn.className = 'rounded-xl border border-[#d1d9d1] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#eef4f0] transition';
+        }
+
+        const checkMark = isCopied ? '✓ ' : '';
+        btn.textContent = `${checkMark}${num} 號${itemNames.length > 1 ? ` (${itemNames.length}項)` : ''}`;
+        btn.addEventListener('click', () => {
+          selectedStudent = num;
+          renderIndividualView();
+        });
+        pillsContainer.appendChild(btn);
+      });
+
+      const currentEntry = entries.find(([num]) => num === selectedStudent);
+      if (currentEntry) {
+        const [num, itemNames] = currentEntry;
+        const badge = el('individual-summary-badge');
+        badge.classList.remove('hidden');
+        badge.textContent = `目前預覽：${num} 號家長（共 ${itemNames.length} 項：${itemNames.join('、')}）`;
+        el('individual-preview-text').textContent = buildIndividualText(num, itemNames);
+      }
+    }
+
+    function renderPrintView() {
+      const container = el('print-notice-body');
+      const activeItems = state.items.filter((i) =>
+        state.hideEmptyItems ? i.numbers.trim() !== '' : true
+      );
+
+      const twoDocsHtml = state.showTwoDocs
+        ? `
+          <div class="mt-4 rounded-xl bg-[#f6f7f4] p-4 text-sm text-[#374151] space-y-2 border border-[#e2e7e2]">
+            <div><strong class="text-[#2f5d50]">一、學生健康檢查結果通知單：</strong>每位學生皆會收到一份正式的健檢報告，請家長留存查閱。</div>
+            <div><strong class="text-[#2f5d50]">二、衛教通知單：</strong>請留意通知單右上角之貼紙（標示學生姓名），此份僅提供給需衛教提醒之學生。</div>
+          </div>
+        `
+        : '';
+
+      let itemsSectionHtml = '';
+      if (activeItems.length > 0) {
+        if (state.mode === 'health') {
+          const badgesHtml = activeItems
+            .map(
+              (item) =>
+                `<span class="inline-block rounded-lg border border-[#2f5d50]/30 bg-[#eef4f0] px-3 py-1 text-sm font-semibold text-[#2f5d50]">${escapeHtml(item.name)}</span>`
+            )
+            .join(' ');
+          itemsSectionHtml = `
+            <div class="mt-5 rounded-xl border border-[#e5e7eb] p-4 bg-[#fafbf9]">
+              <div class="mb-2 text-xs font-bold text-[#2f5d50]">
+                本次班上需追蹤之項目（為保護學生隱私，全班通知不列出座號）：
+              </div>
+              <div class="flex flex-wrap gap-2">${badgesHtml}</div>
+              <p class="mt-2.5 text-xs text-[#6b7280]">※ 需追蹤學生之資料袋內已附上個人紙本回條，請依回條內容配合辦理。</p>
+            </div>
+          `;
+        } else {
+          const tableRowsHtml = activeItems
+            .map(
+              (item) => `
+              <tr class="border-b border-[#e5e7eb]">
+                <td class="py-2.5 px-3 font-semibold text-[#1f2937] bg-[#fafbf9] w-1/3 border-r border-[#e5e7eb]">${escapeHtml(item.name)}</td>
+                <td class="py-2.5 px-3 text-[#1f2937]">${escapeHtml(item.numbers.trim() || '—')}</td>
+              </tr>
+            `
+            )
+            .join('');
+          itemsSectionHtml = `
+            <div class="mt-5">
+              <div class="mb-2 text-xs font-bold text-[#2f5d50]">重點事項明細：</div>
+              <table class="w-full border-collapse border border-[#e5e7eb] text-sm rounded-lg overflow-hidden">
+                <tbody>${tableRowsHtml}</tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      container.innerHTML = `
+        <div class="border-b-2 border-[#2f5d50] pb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <div class="text-xs font-semibold tracking-wider text-[#2f5d50] uppercase">${escapeHtml(state.school)}</div>
+          <div class="text-xs text-[#6b7280]">重要期限：<span class="font-bold text-[#b45309]">${escapeHtml(state.deadline)}</span></div>
+        </div>
+        <h2 class="mt-4 text-xl font-bold text-[#1f2937] text-center">${escapeHtml(state.title)}</h2>
+        <p class="mt-3 whitespace-pre-line text-sm leading-relaxed text-[#374151]">${escapeHtml(state.greeting)}</p>
+        ${twoDocsHtml}
+        ${itemsSectionHtml}
+        <p class="mt-5 whitespace-pre-line text-sm leading-relaxed text-[#374151]">${escapeHtml(state.closing)}</p>
+        <div class="mt-6 flex items-end justify-between border-t border-dashed border-[#d1d5db] pt-4 text-sm">
+          <div class="text-xs text-[#6b7280]">家長簽閱欄：____________________</div>
+          <div class="font-semibold text-[#1f2937]">${escapeHtml(state.teacher)}</div>
+        </div>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderOutputs() {
+      const lineText = buildLineText();
+      el('line-preview-text').textContent = lineText;
+      el('line-char-count').textContent = `${lineText.length} 字`;
+      renderIndividualView();
+      renderPrintView();
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['line', 'individual', 'print'].forEach((t) => {
+        const btn = el(`tab-${t}`);
+        const view = el(`view-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-active rounded-xl px-3.5 py-2 text-xs font-semibold transition';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-inactive rounded-xl px-3.5 py-2 text-xs font-semibold transition';
+          view.classList.add('hidden');
+        }
+      });
+
+      if (tab === 'print') {
+        el('btn-print').classList.remove('hidden');
+        el('btn-print').classList.add('flex');
+      } else {
+        el('btn-print').classList.add('hidden');
+        el('btn-print').classList.remove('flex');
+      }
+    }
+
+    function copyText(text, onSuccess) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(
+          () => {
+            showToast('已複製通知內容！');
+            if (onSuccess) onSuccess();
+          },
+          () => fallbackCopy(text, onSuccess)
+        );
+      } else {
+        fallbackCopy(text, onSuccess);
+      }
+    }
+
+    function fallbackCopy(text, onSuccess) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('已複製通知內容！');
+        if (onSuccess) onSuccess();
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字複製');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) {
+        showToast('請選擇圖片檔案（JPG / PNG）');
+        return;
+      }
+      uploadedPhotoMime = file.type || 'image/jpeg';
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        uploadedPhotoBase64 = dataUrl.split(',')[1];
+        photoRotation = 0;
+        el('uploaded-photo-img').src = dataUrl;
+        el('uploaded-photo-img').style.transform = 'rotate(0deg)';
+        el('lightbox-img').src = dataUrl;
+        el('photo-preview-wrapper').classList.remove('hidden');
+        el('btn-clear-photo').classList.remove('hidden');
+        el('ai-status-msg').classList.add('hidden');
+        showToast('已載入通知單照片！');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function setAiStatus(type, msg) {
+      const box = el('ai-status-msg');
+      box.classList.remove('hidden', 'bg-[#ecfdf5]', 'text-[#065f46]', 'bg-[#fef3c7]', 'text-[#92400e]', 'bg-[#fee2e2]', 'text-[#b91c1c]');
+      if (type === 'success') {
+        box.classList.add('bg-[#ecfdf5]', 'text-[#065f46]');
+      } else if (type === 'warn') {
+        box.classList.add('bg-[#fef3c7]', 'text-[#92400e]');
+      } else {
+        box.classList.add('bg-[#fee2e2]', 'text-[#b91c1c]');
+      }
+      box.innerHTML = msg;
+    }
+
+    async function parsePhotoWithGemini() {
+      if (!uploadedPhotoBase64) {
+        showToast('請先拍照或上傳通知單圖片');
+        return;
+      }
+      const apiKey = getApiKey();
+      if (!apiKey) {
+        setAiStatus(
+          'warn',
+          '尚未設定個人 Gemini API Key。您可點擊上方「🔑 取得 / 設定 API 金鑰」查看 3 分鐘免費申請教學，或直接對照上方照片在下方欄位修改內容！'
+        );
+        return;
+      }
+
+      const btn = el('btn-ai-parse');
+      btn.disabled = true;
+      btn.innerHTML = '<span>⏳</span> 正在辨識通知單內容...';
+      setAiStatus('warn', '正在讀取照片並進行去識別化分類整理，請稍候...');
+
+      const prompt = `你是一位專業的台灣國小導師助理。請讀取這張學校通知單圖片，並輸出純 JSON 格式（不要包含 markdown 標記），欄位如下：
+{
+  "title": "通知單主旨",
+  "deadline": "重要期限或繳交日期（若無則留空）",
+  "mode": "若通知單包含『依座號/姓名通知特定學生，需注意個資去識別化』請填 health，否則填 general",
+  "greeting": "給家長的親切開場問候語（繁體中文）",
+  "closing": "給家長的貼心結語叮嚀（繁體中文，提醒配合事項）",
+  "items": [
+    { "name": "項目名稱", "numbers": "若為 health 模式請填座號（頓號分隔）；若為 general 模式請填重點說明" }
+  ]
+}`;
+
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: prompt },
+                    {
+                      inlineData: {
+                        mimeType: uploadedPhotoMime,
+                        data: uploadedPhotoBase64
+                      }
+                    }
+                  ]
+                }
+              ],
+              generationConfig: {
+                responseMimeType: 'application/json'
+              }
+            })
+          }
+        );
+
+        if (!res.ok) {
+          throw new Error(`API 回應錯誤 (${res.status})`);
+        }
+
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('無法取得辨識結果');
+
+        const parsed = JSON.parse(text);
+        state.title = parsed.title || state.title;
+        state.deadline = parsed.deadline || '';
+        state.mode = parsed.mode === 'health' ? 'health' : 'general';
+        state.greeting = parsed.greeting || state.greeting;
+        state.closing = parsed.closing || state.closing;
+        state.showTwoDocs = false;
+        state.showPrivateNote = state.mode === 'health';
+        if (Array.isArray(parsed.items) && parsed.items.length > 0) {
+          state.items = parsed.items.map((it, idx) => ({
+            id: 'ai-' + Date.now() + '-' + idx,
+            name: String(it.name || ''),
+            numbers: String(it.numbers || '')
+          }));
+        }
+
+        selectedStudent = null;
+        copiedStudents.clear();
+        renderInputs();
+        renderHealthItemsList();
+        renderOutputs();
+        setAiStatus('success', '✓ 已成功辨識照片並自動填入欄位！請核對右側預覽，確認無誤後可點「💾 儲存目前通知」。');
+        showToast('AI 辨識完成！');
+      } catch (err) {
+        setAiStatus('error', `辨識失敗：${escapeHtml(err.message)}。請確認 API Key 是否正確，或直接對照照片手動編輯下方欄位。`);
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<span>✨</span> AI 自動讀取照片並擬稿';
+      }
+    }
+
+    function selectNotice(id) {
+      const found = savedNotices.find((n) => n.id === id);
+      if (!found) return;
+      currentNoticeId = id;
+      state = JSON.parse(JSON.stringify(found));
+      selectedStudent = null;
+      copiedStudents.clear();
+      renderNoticeSelector();
+      renderInputs();
+      renderHealthItemsList();
+      renderOutputs();
+    }
+
+    function bindEvents() {
+      el('btn-trigger-gallery').addEventListener('click', () => el('file-gallery-input').click());
+      el('btn-trigger-camera').addEventListener('click', () => el('file-camera-input').click());
+      el('file-gallery-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+      });
+      el('file-camera-input').addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]);
+      });
+
+      const dropzone = el('upload-dropzone');
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('border-[#2f5d50]', 'bg-[#eef4f0]');
+      });
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('border-[#2f5d50]', 'bg-[#eef4f0]');
+      });
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('border-[#2f5d50]', 'bg-[#eef4f0]');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleImageFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      el('btn-clear-photo').addEventListener('click', () => {
+        uploadedPhotoBase64 = null;
+        el('file-gallery-input').value = '';
+        el('file-camera-input').value = '';
+        el('photo-preview-wrapper').classList.add('hidden');
+        el('btn-clear-photo').classList.add('hidden');
+      });
+
+      el('btn-rotate-photo').addEventListener('click', () => {
+        photoRotation = (photoRotation + 90) % 360;
+        el('uploaded-photo-img').style.transform = `rotate(${photoRotation}deg)`;
+      });
+
+      el('btn-zoom-photo').addEventListener('click', () => {
+        el('lightbox-modal').classList.remove('hidden');
+        el('lightbox-modal').classList.add('flex');
+      });
+      el('btn-close-lightbox').addEventListener('click', () => {
+        el('lightbox-modal').classList.add('hidden');
+        el('lightbox-modal').classList.remove('flex');
+      });
+      el('lightbox-modal').addEventListener('click', (e) => {
+        if (e.target === el('lightbox-modal')) {
+          el('lightbox-modal').classList.add('hidden');
+          el('lightbox-modal').classList.remove('flex');
+        }
+      });
+
+      el('btn-ai-parse').addEventListener('click', parsePhotoWithGemini);
+
+      el('btn-open-api-modal').addEventListener('click', () => {
+        el('input-api-key').value = getApiKey();
+        el('api-modal').classList.remove('hidden');
+        el('api-modal').classList.add('flex');
+      });
+      const closeApiModal = () => {
+        el('api-modal').classList.add('hidden');
+        el('api-modal').classList.remove('flex');
+      };
+      el('btn-close-api-modal').addEventListener('click', closeApiModal);
+      el('btn-cancel-api-modal').addEventListener('click', closeApiModal);
+      el('btn-save-api-key').addEventListener('click', () => {
+        saveApiKey(el('input-api-key').value.trim());
+        closeApiModal();
+        showToast('已儲存個人 Gemini API Key 設定');
+      });
+      el('btn-clear-api-key').addEventListener('click', () => {
+        el('input-api-key').value = '';
+        saveApiKey('');
+        closeApiModal();
+        showToast('已清除 API Key');
+      });
+
+      el('notice-select').addEventListener('change', (e) => selectNotice(e.target.value));
+
+      el('btn-new-notice').addEventListener('click', () => {
+        const newId = 'custom-' + Date.now();
+        const newNotice = {
+          id: newId,
+          isPreset: false,
+          mode: 'general',
+          school: state.school || 'OO國小 O年O班',
+          teacher: state.teacher || 'O年O班 導師 敬上',
+          title: '新學校通知（請編輯主旨）',
+          deadline: '請於本週五前完成',
+          greeting: '各位家長您好：\n今日孩子帶回新的學校通知單，再請家長協助留意以下事項：',
+          closing: '感謝家長們的協助與配合，若有疑問歡迎隨時與老師聯繫！',
+          showEmoji: true,
+          showTwoDocs: false,
+          showPrivateNote: false,
+          hideEmptyItems: true,
+          hideSeatInPrivateMsg: true,
+          items: [{ id: 'it-1', name: '重點事項', numbers: '請參閱資料袋內紙本說明' }]
+        };
+        savedNotices.unshift(newNotice);
+        persistNotices();
+        selectNotice(newId);
+        showToast('已建立新空白通知，可直接對照照片編輯！');
+      });
+
+      el('btn-save-notice').addEventListener('click', () => {
+        const idx = savedNotices.findIndex((n) => n.id === currentNoticeId);
+        if (idx >= 0 && !savedNotices[idx].isPreset) {
+          savedNotices[idx] = JSON.parse(JSON.stringify(state));
+        } else {
+          const copyId = 'custom-' + Date.now();
+          const newCopy = JSON.parse(JSON.stringify(state));
+          newCopy.id = copyId;
+          newCopy.isPreset = false;
+          savedNotices.unshift(newCopy);
+          currentNoticeId = copyId;
+        }
+        persistNotices();
+        renderNoticeSelector();
+        showToast('已儲存至本機通知管理庫！');
+      });
+
+      el('btn-delete-notice').addEventListener('click', () => {
+        savedNotices = savedNotices.filter((n) => n.id !== currentNoticeId);
+        if (savedNotices.length === 0) {
+          savedNotices = JSON.parse(JSON.stringify(DEFAULT_NOTICES));
+        }
+        persistNotices();
+        selectNotice(savedNotices[0].id);
+        showToast('已刪除該份自訂通知');
+      });
+
+      el('notice-mode-select').addEventListener('change', (e) => {
+        state.mode = e.target.value;
+        selectedStudent = null;
+        copiedStudents.clear();
+        renderInputs();
+        renderHealthItemsList();
+        renderOutputs();
+      });
+
+      el('input-school').addEventListener('input', (e) => {
+        state.school = e.target.value;
+        renderOutputs();
+      });
+      el('input-teacher').addEventListener('input', (e) => {
+        state.teacher = e.target.value;
+        renderOutputs();
+      });
+      el('input-title').addEventListener('input', (e) => {
+        state.title = e.target.value;
+        renderOutputs();
+      });
+      el('input-deadline').addEventListener('input', (e) => {
+        state.deadline = e.target.value;
+        renderOutputs();
+      });
+      el('input-greeting').addEventListener('input', (e) => {
+        state.greeting = e.target.value;
+        renderOutputs();
+      });
+      el('input-closing').addEventListener('input', (e) => {
+        state.closing = e.target.value;
+        renderOutputs();
+      });
+      el('toggle-emoji').addEventListener('change', (e) => {
+        state.showEmoji = e.target.checked;
+        renderOutputs();
+      });
+      el('toggle-private-note').addEventListener('change', (e) => {
+        state.showPrivateNote = e.target.checked;
+        renderOutputs();
+      });
+      el('toggle-empty-items').addEventListener('change', (e) => {
+        state.hideEmptyItems = e.target.checked;
+        renderOutputs();
+      });
+      el('toggle-anonymous-greeting').addEventListener('change', (e) => {
+        state.hideSeatInPrivateMsg = e.target.checked;
+        renderOutputs();
+      });
+
+      el('btn-add-item').addEventListener('click', () => {
+        const name = el('new-item-name').value.trim();
+        const nums = el('new-item-nums').value.trim();
+        if (!name) {
+          showToast('請先輸入項目名稱');
+          return;
+        }
+        state.items.push({
+          id: 'item-' + Date.now(),
+          name,
+          numbers: nums
+        });
+        el('new-item-name').value = '';
+        el('new-item-nums').value = '';
+        renderHealthItemsList();
+        renderOutputs();
+        showToast(`已新增「${name}」`);
+      });
+
+      el('tab-line').addEventListener('click', () => switchTab('line'));
+      el('tab-individual').addEventListener('click', () => switchTab('individual'));
+      el('tab-print').addEventListener('click', () => switchTab('print'));
+
+      el('btn-copy').addEventListener('click', () => {
+        if (activeTab === 'individual') {
+          const text = el('individual-preview-text').textContent;
+          copyText(text, () => {
+            if (selectedStudent && state.mode === 'health') {
+              copiedStudents.add(selectedStudent);
+              renderIndividualView();
+            }
+          });
+        } else {
+          copyText(buildLineText());
+        }
+      });
+
+      el('btn-print').addEventListener('click', () => {
+        window.print();
+      });
+
+      // Google Sites / HTML Export Modal
+      const closeExportModal = () => {
+        el('export-modal').classList.add('hidden');
+        el('export-modal').classList.remove('flex');
+      };
+      el('btn-open-export-modal').addEventListener('click', () => {
+        el('export-modal').classList.remove('hidden');
+        el('export-modal').classList.add('flex');
+      });
+      el('btn-close-export-modal').addEventListener('click', closeExportModal);
+      el('export-modal').addEventListener('click', (e) => {
+        if (e.target === el('export-modal')) closeExportModal();
+      });
+      el('btn-copy-gsites-code').addEventListener('click', () => {
+        const code = CLEAN_SOURCE_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+        copyText(code, () => {
+          showToast('已複製 Google 協作平台內嵌碼！');
+        });
+      });
+      el('btn-download-html').addEventListener('click', () => {
+        const code = CLEAN_SOURCE_HTML || ('<!DOCTYPE html>\n' + document.documentElement.outerHTML);
+        const blob = new Blob([code], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下載 index.html！');
+      });
+    }
+
+    function init() {
+      CLEAN_SOURCE_HTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      loadSavedNotices();
+      currentNoticeId = savedNotices[0].id;
+      state = JSON.parse(JSON.stringify(savedNotices[0]));
+      renderNoticeSelector();
+      renderInputs();
+      renderHealthItemsList();
+      bindEvents();
+      renderOutputs();
+    }
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = el('btn-pwa-install');
+      if (btn) btn.classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      const btn = el('btn-pwa-install');
+      if (btn) btn.classList.add('hidden');
+      showToast('已成功安裝到主畫面！');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      init();
+      const installBtn = el('btn-pwa-install');
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          } else {
+            showToast('請用瀏覽器「加入主畫面」功能安裝');
+          }
+        });
+      }
+      if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      }
+    });
+  </script>
+
+
+</body></html>
