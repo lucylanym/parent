@@ -135,6 +135,44 @@
     </div>
   </div>
 
+  <!-- Cloud (GAS) Modal -->
+  <div id="cloud-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-black/40 p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl rounded-2xl bg-white p-6 shadow-xl border border-[#e2e7e2] my-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-bold text-[#1f2937]">☁️ 雲端資料庫（Google Apps Script + 試算表）</h3>
+        <button id="btn-close-cloud-modal" type="button" class="rounded-lg px-2 py-1 text-sm text-[#6b7280] hover:bg-[#f3f5f3]">✕</button>
+      </div>
+
+      <div class="rounded-xl border border-[#d1d9d1] bg-[#f8faf8] p-3.5 mb-4 space-y-2">
+        <div class="text-xs font-bold text-[#2f5d50]">① 連線設定（部署方式見 repo 內 gas/GAS-SETUP.md）</div>
+        <input id="cloud-url" type="text" placeholder="貼上 GAS 網頁應用程式網址 https://script.google.com/macros/s/.../exec" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-xs focus:border-[#2f5d50] focus:outline-none">
+        <input id="cloud-token" type="password" placeholder="Code.gs 內設定的密碼 TOKEN" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-xs focus:border-[#2f5d50] focus:outline-none">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-cloud-save" type="button" class="rounded-lg bg-[#2f5d50] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#24493f]">儲存並測試連線</button>
+          <button id="btn-cloud-sync" type="button" class="rounded-lg border border-[#2f5d50] bg-white px-3 py-1.5 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0]">🔄 立即雙向同步</button>
+          <button id="btn-cloud-clear" type="button" class="rounded-lg border border-[#e5e7eb] px-3 py-1.5 text-xs text-[#6b7280] hover:bg-[#fee2e2] hover:text-[#b91c1c]">清除連線設定</button>
+        </div>
+        <div id="cloud-msg" class="hidden rounded-lg px-3 py-2 text-xs"></div>
+      </div>
+
+      <div class="rounded-xl border border-[#d1d9d1] bg-[#f8faf8] p-3.5 space-y-2">
+        <div class="flex items-center justify-between">
+          <div class="text-xs font-bold text-[#2f5d50]">② 學生名單（座號・姓名・備註）</div>
+          <span id="roster-count" class="text-xs text-[#4b5563]">目前 0 位</span>
+        </div>
+        <p class="text-[11px] leading-relaxed text-[#6b7280]">可從 Excel／Google 試算表直接複製貼上，每行一位，欄位用 Tab、逗號或空白分隔：<code class="bg-white px-1 rounded border">座號 姓名 備註</code>。也可選擇 CSV／TXT 檔（需 UTF-8）。姓名只顯示在老師端，<strong>不會出現在任何公告或私訊內文</strong>。</p>
+        <textarea id="roster-input" rows="5" placeholder="1&#9;王小明&#10;2&#9;李小華&#10;3&#9;陳小美" class="w-full rounded-lg border border-[#d1d9d1] px-3 py-2 text-xs font-mono focus:border-[#2f5d50] focus:outline-none"></textarea>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="roster-file" type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden">
+          <button id="btn-roster-file" type="button" class="rounded-lg border border-[#d1d9d1] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#f3f5f3]">📂 選擇 CSV／TXT</button>
+          <button id="btn-roster-import" type="button" class="rounded-lg bg-[#2f5d50] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#24493f]">匯入名單（取代現有）</button>
+          <button id="btn-roster-show" type="button" class="rounded-lg border border-[#d1d9d1] bg-white px-3 py-1.5 text-xs font-medium text-[#374151] hover:bg-[#f3f5f3]">顯示目前名單</button>
+          <button id="btn-roster-clear" type="button" class="rounded-lg border border-[#e5e7eb] px-3 py-1.5 text-xs text-[#6b7280] hover:bg-[#fee2e2] hover:text-[#b91c1c]">清空名單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Header -->
   <header class="no-print border-b border-[#e2e7e2] bg-white/90 backdrop-blur sticky top-0 z-30">
     <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
@@ -166,6 +204,9 @@
         </button>
         <button id="btn-open-export-modal" type="button" class="rounded-lg bg-[#1d4ed8] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#1e40af] transition">
           🌐 匯出 Google 協作平台
+        </button>
+        <button id="btn-open-cloud-modal" type="button" class="rounded-lg border border-[#2f5d50] bg-white px-3 py-1.5 text-xs font-semibold text-[#2f5d50] hover:bg-[#eef4f0] transition">
+          ☁️ 雲端資料庫 <span id="cloud-status-dot" class="text-[#9ca3af]">●</span>
         </button>
         <button id="btn-delete-notice" type="button" class="hidden rounded-lg border border-[#fecaca] bg-white px-2.5 py-1.5 text-xs font-medium text-[#b91c1c] hover:bg-[#fee2e2] transition">
           🗑️ 刪除
@@ -421,6 +462,9 @@
   <script>
     const STORAGE_KEY_NOTICES = 'teacher_notice_studio_notices_v2';
     const STORAGE_KEY_API = 'teacher_notice_studio_api_key_v1';
+    const STORAGE_KEY_GAS = 'teacher_notice_studio_gas_v1';
+    const STORAGE_KEY_ROSTER = 'teacher_notice_studio_roster_v1';
+    let roster = [];
 
     const DEFAULT_NOTICES = [
       {
@@ -782,7 +826,10 @@
         const [num, itemNames] = currentEntry;
         const badge = el('individual-summary-badge');
         badge.classList.remove('hidden');
-        badge.textContent = `目前預覽：${num} 號家長（共 ${itemNames.length} 項：${itemNames.join('、')}）`;
+        const rEntry = rosterEntry(num);
+        let who = rEntry && rEntry.name ? `｜老師端對照：${rEntry.name}${rEntry.note ? '（' + rEntry.note + '）' : ''}` : '';
+        if (!rEntry && roster.length > 0) who = '｜⚠️ 此座號不在學生名單中';
+        badge.textContent = `目前預覽：${num} 號家長（共 ${itemNames.length} 項：${itemNames.join('、')}）${who}`;
         el('individual-preview-text').textContent = buildIndividualText(num, itemNames);
       }
     }
@@ -1062,13 +1109,250 @@
       }
     }
 
+    // ===== Roster (學生名單) =====
+    function loadRoster() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_ROSTER);
+        roster = raw ? JSON.parse(raw) : [];
+        if (!Array.isArray(roster)) roster = [];
+      } catch (e) { roster = []; }
+      updateRosterCount();
+    }
+    function persistRoster() {
+      try { localStorage.setItem(STORAGE_KEY_ROSTER, JSON.stringify(roster)); } catch (e) {}
+      updateRosterCount();
+    }
+    function updateRosterCount() {
+      const c = el('roster-count');
+      if (c) c.textContent = `目前 ${roster.length} 位`;
+    }
+    function rosterEntry(seat) {
+      return roster.find((r) => String(r.seat) === String(seat));
+    }
+    function parseRosterText(text) {
+      const out = [];
+      const seen = new Set();
+      String(text || '').split(/\r?\n/).forEach((line) => {
+        const t = line.trim();
+        if (!t) return;
+        let parts = t.includes('\t') ? t.split('\t') : t.includes(',') ? t.split(',') : t.includes('，') ? t.split('，') : t.split(/\s+/);
+        parts = parts.map((x) => x.trim().replace(/^"|"$/g, ''));
+        if (/座號|seat|號碼/i.test(parts[0])) return; // header
+        const seat = parts[0].replace(/號$/, '');
+        if (!seat || seen.has(seat)) return;
+        seen.add(seat);
+        out.push({ seat, name: parts[1] || '', note: parts.slice(2).join(' ') });
+      });
+      return out.sort((a, b) => {
+        const na = parseInt(a.seat, 10), nb = parseInt(b.seat, 10);
+        return !isNaN(na) && !isNaN(nb) ? na - nb : a.seat.localeCompare(b.seat, 'zh-Hant');
+      });
+    }
+
+    // ===== GAS cloud =====
+    function getGasCfg() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY_GAS) || '{}'); } catch (e) { return {}; }
+    }
+    function setGasCfg(cfg) {
+      try {
+        if (cfg && cfg.url) localStorage.setItem(STORAGE_KEY_GAS, JSON.stringify(cfg));
+        else localStorage.removeItem(STORAGE_KEY_GAS);
+      } catch (e) {}
+    }
+    function gasReady() {
+      const c = getGasCfg();
+      return !!(c.url && c.token);
+    }
+    function setCloudDot(state) {
+      const d = el('cloud-status-dot');
+      if (!d) return;
+      d.className = state === 'ok' ? 'text-[#059669]' : state === 'err' ? 'text-[#b91c1c]' : state === 'busy' ? 'text-[#b45309]' : 'text-[#9ca3af]';
+    }
+    function setCloudMsg(type, msg) {
+      const box = el('cloud-msg');
+      box.classList.remove('hidden', 'bg-[#ecfdf5]', 'text-[#065f46]', 'bg-[#fef3c7]', 'text-[#92400e]', 'bg-[#fee2e2]', 'text-[#b91c1c]');
+      box.classList.add(...(type === 'ok' ? ['bg-[#ecfdf5]', 'text-[#065f46]'] : type === 'warn' ? ['bg-[#fef3c7]', 'text-[#92400e]'] : ['bg-[#fee2e2]', 'text-[#b91c1c]']));
+      box.textContent = msg;
+    }
+    async function gasCall(action, payload, cfgOverride) {
+      const cfg = cfgOverride || getGasCfg();
+      if (!cfg.url || !cfg.token) throw new Error('尚未設定雲端連線');
+      setCloudDot('busy');
+      try {
+        const res = await fetch(cfg.url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // 避免 CORS 預檢
+          body: JSON.stringify(Object.assign({ token: cfg.token, action }, payload || {}))
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '雲端回應失敗');
+        setCloudDot('ok');
+        return data;
+      } catch (err) {
+        setCloudDot('err');
+        throw err;
+      }
+    }
+    function stampedNotice(id) {
+      return savedNotices.find((n) => n.id === id);
+    }
+    async function pushNotice(id) {
+      if (!gasReady()) return;
+      const n = stampedNotice(id);
+      if (!n || n.isPreset) return;
+      try { await gasCall('saveNotice', { notice: n }); }
+      catch (e) { showToast('雲端儲存失敗：' + e.message); }
+    }
+    let _pushTimer = null;
+    function pushNoticeDebounced(id) {
+      clearTimeout(_pushTimer);
+      _pushTimer = setTimeout(() => pushNotice(id), 1200);
+    }
+    async function pushRoster() {
+      if (!gasReady()) return;
+      await gasCall('saveStudents', { students: roster });
+    }
+    function markCopied() {
+      state.copied = Array.from(copiedStudents);
+      const saved = stampedNotice(currentNoticeId);
+      if (saved && !saved.isPreset) {
+        saved.copied = state.copied;
+        saved.updatedAt = Date.now();
+        state.updatedAt = saved.updatedAt;
+        persistNotices();
+        pushNoticeDebounced(currentNoticeId);
+      }
+    }
+    // 雙向同步：新的覆蓋舊的（以 updatedAt 為準）
+    async function syncAll(silent) {
+      if (!gasReady()) return;
+      try {
+        const data = await gasCall('load');
+        const remote = Array.isArray(data.notices) ? data.notices : [];
+        const toPush = [];
+        const remoteMap = new Map(remote.map((n) => [n.id, n]));
+        remote.forEach((rn) => {
+          const idx = savedNotices.findIndex((n) => n.id === rn.id);
+          if (idx < 0) { rn.isPreset = false; savedNotices.push(rn); }
+          else if (!savedNotices[idx].isPreset) {
+            if ((rn.updatedAt || 0) > (savedNotices[idx].updatedAt || 0)) savedNotices[idx] = rn;
+            else if ((rn.updatedAt || 0) < (savedNotices[idx].updatedAt || 0)) toPush.push(savedNotices[idx]);
+          }
+        });
+        savedNotices.forEach((n) => {
+          if (!n.isPreset && !remoteMap.has(n.id) && n.updatedAt) toPush.push(n);
+        });
+        for (const n of toPush) await gasCall('saveNotice', { notice: n });
+
+        // roster：雲端有就以雲端為準；雲端空而本機有則上傳
+        if (Array.isArray(data.students) && data.students.length > 0) {
+          roster = data.students;
+          persistRoster();
+        } else if (roster.length > 0) {
+          await pushRoster();
+        }
+
+        persistNotices();
+        const keepId = savedNotices.some((n) => n.id === currentNoticeId) ? currentNoticeId : savedNotices[0].id;
+        const cur = savedNotices.find((n) => n.id === keepId);
+        // 不覆蓋使用者正在編輯的內容：僅在目前通知被雲端更新時才重載
+        if (cur && (cur.updatedAt || 0) > (state.updatedAt || 0)) selectNotice(keepId);
+        else { renderNoticeSelector(); renderOutputs(); }
+        if (!silent) setCloudMsg('ok', `同步完成：通知 ${savedNotices.filter((n) => !n.isPreset).length} 份、學生 ${roster.length} 位。`);
+        if (!silent) showToast('雲端同步完成');
+      } catch (err) {
+        if (!silent) setCloudMsg('error', '同步失敗：' + err.message);
+      }
+    }
+    function openCloudModal() {
+      const c = getGasCfg();
+      el('cloud-url').value = c.url || '';
+      el('cloud-token').value = c.token || '';
+      updateRosterCount();
+      el('cloud-modal').classList.remove('hidden');
+      el('cloud-modal').classList.add('flex');
+    }
+    function closeCloudModal() {
+      el('cloud-modal').classList.add('hidden');
+      el('cloud-modal').classList.remove('flex');
+    }
+    function bindGasEvents() {
+      el('btn-open-cloud-modal').addEventListener('click', openCloudModal);
+      el('btn-close-cloud-modal').addEventListener('click', closeCloudModal);
+      el('cloud-modal').addEventListener('click', (e) => { if (e.target === el('cloud-modal')) closeCloudModal(); });
+
+      el('btn-cloud-save').addEventListener('click', async () => {
+        const cfg = { url: el('cloud-url').value.trim(), token: el('cloud-token').value };
+        if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec/.test(cfg.url)) {
+          setCloudMsg('warn', '網址格式不正確，應為 https://script.google.com/macros/s/.../exec');
+          return;
+        }
+        if (!cfg.token) { setCloudMsg('warn', '請填入密碼 TOKEN'); return; }
+        setCloudMsg('warn', '正在測試連線…');
+        try {
+          await gasCall('ping', {}, cfg);
+          setGasCfg(cfg);
+          setCloudMsg('ok', '✓ 連線成功，已儲存設定。可按「立即雙向同步」。');
+        } catch (err) {
+          setCloudMsg('error', '連線失敗：' + err.message + '（請確認部署權限為「所有人」、網址為 /exec 結尾）');
+        }
+      });
+      el('btn-cloud-sync').addEventListener('click', () => {
+        if (!gasReady()) { setCloudMsg('warn', '請先儲存連線設定'); return; }
+        setCloudMsg('warn', '同步中…');
+        syncAll(false);
+      });
+      el('btn-cloud-clear').addEventListener('click', () => {
+        setGasCfg(null);
+        el('cloud-url').value = '';
+        el('cloud-token').value = '';
+        setCloudDot('idle');
+        setCloudMsg('warn', '已清除本機連線設定（雲端資料不受影響）');
+      });
+
+      el('btn-roster-file').addEventListener('click', () => el('roster-file').click());
+      el('roster-file').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = () => { el('roster-input').value = String(r.result).replace(/^\uFEFF/, ''); showToast('已載入檔案內容，請按「匯入名單」'); };
+        r.readAsText(f, 'utf-8');
+        e.target.value = '';
+      });
+      el('btn-roster-import').addEventListener('click', async () => {
+        const list = parseRosterText(el('roster-input').value);
+        if (list.length === 0) { setCloudMsg('warn', '沒有解析到任何學生，請檢查格式'); return; }
+        roster = list;
+        persistRoster();
+        renderOutputs();
+        el('roster-input').value = '';
+        if (gasReady()) {
+          try { await pushRoster(); setCloudMsg('ok', `已匯入 ${list.length} 位學生，並上傳到雲端。`); }
+          catch (err) { setCloudMsg('error', `已存於本機 ${list.length} 位，但上傳雲端失敗：${err.message}`); }
+        } else {
+          setCloudMsg('ok', `已匯入 ${list.length} 位學生（僅存本機；設定雲端連線後按同步即可上傳）。`);
+        }
+      });
+      el('btn-roster-show').addEventListener('click', () => {
+        el('roster-input').value = roster.map((r) => [r.seat, r.name, r.note].join('\t').replace(/\t+$/, '')).join('\n');
+      });
+      el('btn-roster-clear').addEventListener('click', async () => {
+        if (!confirm('確定清空學生名單？（若已連線雲端，雲端名單也會一併清空）')) return;
+        roster = [];
+        persistRoster();
+        renderOutputs();
+        if (gasReady()) { try { await pushRoster(); } catch (e) {} }
+        setCloudMsg('ok', '已清空名單');
+      });
+    }
+
     function selectNotice(id) {
       const found = savedNotices.find((n) => n.id === id);
       if (!found) return;
       currentNoticeId = id;
       state = JSON.parse(JSON.stringify(found));
       selectedStudent = null;
-      copiedStudents.clear();
+      copiedStudents = new Set(state.copied || []);
       renderNoticeSelector();
       renderInputs();
       renderHealthItemsList();
@@ -1182,6 +1466,8 @@
       });
 
       el('btn-save-notice').addEventListener('click', () => {
+        state.copied = Array.from(copiedStudents);
+        state.updatedAt = Date.now();
         const idx = savedNotices.findIndex((n) => n.id === currentNoticeId);
         if (idx >= 0 && !savedNotices[idx].isPreset) {
           savedNotices[idx] = JSON.parse(JSON.stringify(state));
@@ -1195,11 +1481,14 @@
         }
         persistNotices();
         renderNoticeSelector();
-        showToast('已儲存至本機通知管理庫！');
+        showToast(gasReady() ? '已儲存，並同步雲端中…' : '已儲存至本機通知管理庫！');
+        pushNotice(currentNoticeId);
       });
 
       el('btn-delete-notice').addEventListener('click', () => {
-        savedNotices = savedNotices.filter((n) => n.id !== currentNoticeId);
+        const delId = currentNoticeId;
+        if (gasReady()) gasCall('deleteNotice', { id: delId }).catch((e) => showToast('雲端刪除失敗：' + e.message));
+        savedNotices = savedNotices.filter((n) => n.id !== delId);
         if (savedNotices.length === 0) {
           savedNotices = JSON.parse(JSON.stringify(DEFAULT_NOTICES));
         }
@@ -1287,6 +1576,7 @@
           copyText(text, () => {
             if (selectedStudent && state.mode === 'health') {
               copiedStudents.add(selectedStudent);
+              markCopied();
               renderIndividualView();
             }
           });
@@ -1338,11 +1628,15 @@
       loadSavedNotices();
       currentNoticeId = savedNotices[0].id;
       state = JSON.parse(JSON.stringify(savedNotices[0]));
+      copiedStudents = new Set(state.copied || []);
+      loadRoster();
       renderNoticeSelector();
       renderInputs();
       renderHealthItemsList();
       bindEvents();
+      bindGasEvents();
       renderOutputs();
+      if (gasReady()) syncAll(true);
     }
 
     let deferredInstallPrompt = null;
